@@ -147,7 +147,7 @@ function FindingCard({ row }: { row: CveResult }) {
               <span className="ev-row">
                 <em>Version</em>
                 {row.version_label || 'n/a'}
-                {row.affected_range ? ` — affected: ${row.affected_range}` : ''}
+                {row.affected_range ? ` - affected: ${row.affected_range}` : ''}
               </span>
             </div>
           </div>
@@ -233,7 +233,7 @@ function AssetCoverage({ result }: { result: AnalysisResponse }) {
           <>
             <p className="coverage-note">
               These could not be mapped to a CPE, so <strong>no CVEs were checked</strong> for
-              them. This is the project's classic silent-miss risk — refine the name or extend
+              them. This is the project's classic silent-miss risk - refine the name or extend
               the dictionary.
             </p>
             <div className="coverage-list">
@@ -324,7 +324,7 @@ export function Analyzer({
         <div className="aib-left">
           <h2>Software stack input</h2>
           <p className="nexus-section-desc" style={{ margin: '0.25rem 0 0.75rem' }}>
-            One product per line. Format: <code>Product Name | Version</code> — version is
+            One product per line. Format: <code>Product Name | Version</code> - version is
             optional but unlocks version-range matching.
           </p>
           <textarea
@@ -364,7 +364,7 @@ export function Analyzer({
             Paste the software your organisation runs. Vulnify normalises each name to its
             official CPE, matches it against real NVD CVE records, then ranks what matters using
             <strong> CISA KEV</strong> (confirmed exploitation), <strong>FIRST EPSS</strong>{' '}
-            (exploit probability) and <strong>CVSS</strong> (severity) — with a trust score and
+            (exploit probability) and <strong>CVSS</strong> (severity) - with a trust score and
             version-range check on every finding.
           </p>
           <button className="btn" onClick={onSample}>

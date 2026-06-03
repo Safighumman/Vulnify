@@ -89,7 +89,7 @@ function App() {
     setAnalyzeLoading(true);
     try {
       // Load the sample text into the input first so it becomes the single
-      // source of truth — CSV export and the executive brief reuse `assets`.
+      // source of truth - CSV export and the executive brief reuse `assets`.
       let text = assets;
       try {
         text = await fetchSampleAssets();

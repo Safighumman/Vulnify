@@ -40,9 +40,9 @@
 4. **Stack analyzer**
    - Click **"Run hackathon sample"** (Section 10 asset list)
    - Show the prioritised findings: KEV entries at top, **trust score** meter, **risk summary**, **recommended mitigation**, and **NVD/MITRE links** on each card
-   - Point at a **version‑in‑range** finding (green chip) next to a **version‑out‑of‑range** one (amber chip, flagged likely false positive) — *"we don't just say OpenSSL is affected, we check that your 3.0.7 is inside `3.0.0–3.0.8`"*
-   - Open the **Executive brief** (patch‑today memo) → print to PDF
-   - Show the **blind‑spots panel**: assets we couldn't map, said out loud (the silent‑miss risk, made visible)
+   - Point at a **version-in-range** finding (green chip) next to a **version-out-of-range** one (amber chip, flagged likely false positive) - *"we don't just say OpenSSL is affected, we check that your 3.0.7 is inside `3.0.0-3.0.8`"*
+   - Open the **Executive brief** (patch-today memo) → print to PDF
+   - Show the **blind-spots panel**: assets we couldn't map, said out loud (the silent-miss risk, made visible)
    - Export to CSV
 
 5. **Optional:** `python run_analysis.py data/sample_asset_list.txt --brief brief.md` in terminal for CLI proof
@@ -58,7 +58,7 @@
 | Exploit likelihood | FIRST EPSS daily CSV |
 | Matching | CPE strings in NVD configurations |
 | Version check | User version vs NVD `versionStart/End` range → in / out / all / unknown |
-| Ranking | `KEV boost + EPSS*100 + CVSS*10` (out‑of‑range demoted) |
+| Ranking | `KEV boost + EPSS*100 + CVSS*10` (out-of-range demoted) |
 | Trust score | CPE precision + normalisation quality + version evidence + KEV/CVSS/EPSS (0-100) |
 | Industry/sector | Curated vendor + product keyword taxonomies |
 | Filterable analytics | Prebuilt in-memory record index, aggregated per request |
@@ -73,8 +73,8 @@
 
 - Prioritised CVE findings (CVSS, EPSS, KEV, trust score, version verdict, risk summary, mitigation, NVD/MITRE links)
 - 35+ product normalisation dictionary + fuzzy matching, with unmatched assets surfaced as blind spots
-- **Version‑range matching** so out‑of‑range hits are flagged, not blindly reported
-- One‑page **executive brief** (Markdown → printable PDF) for weekly management reporting
+- **Version-range matching** so out-of-range hits are flagged, not blindly reported
+- One-page **executive brief** (Markdown → printable PDF) for weekly management reporting
 - Multi-page SOC-style dashboard: live feed, world threat map, threat/industry/vendor/geo analytics
 - Full filtering by industry, vendor, country, severity, status, threat type and date
 - Working CLI (csv/brief/json) + web UI + CSV export, plus pytest suite, CI and Docker Compose
@@ -113,13 +113,13 @@ A: We map CPE vendor (e.g. `microsoft`) to HQ country and aggregate CVE counts. 
 A: KEV adds 1000 points, then EPSS*100 + CVSS*10. KEV always floats to top, then highest exploit probability.
 
 **Q: What is the trust score?**  
-A: A 0-100 confidence that the finding genuinely applies to the asset. It rewards an exact CPE match, a confident name normalisation, **version‑in‑range evidence**, and the presence of CVSS/EPSS/KEV signals, and penalises out‑of‑range versions. It lets an admin separate confident findings from ones worth reviewing.
+A: A 0-100 confidence that the finding genuinely applies to the asset. It rewards an exact CPE match, a confident name normalisation, **version-in-range evidence**, and the presence of CVSS/EPSS/KEV signals, and penalises out-of-range versions. It lets an admin separate confident findings from ones worth reviewing.
 
 **Q: Do you use the versions in the asset list?**  
-A: Yes. We compare the user's version against NVD's `versionStartIncluding/Excluding` bounds. OpenSSL 3.0.7 inside `3.0.0–3.0.8` is confirmed in‑range; the same asset against a `1.1.1`‑only CVE is flagged out‑of‑range and treated as a likely false positive. Unparseable versions ("Current") are never marked out‑of‑range — we fail safe.
+A: Yes. We compare the user's version against NVD's `versionStartIncluding/Excluding` bounds. OpenSSL 3.0.7 inside `3.0.0-3.0.8` is confirmed in-range; the same asset against a `1.1.1`-only CVE is flagged out-of-range and treated as a likely false positive. Unparseable versions ("Current") are never marked out-of-range - we fail safe.
 
 **Q: Can I get a report for management?**  
-A: One click gives a one‑page executive brief — patch‑today / schedule‑this‑cycle / coverage / limitations — that prints straight to PDF for a weekly report.
+A: One click gives a one-page executive brief - patch-today / schedule-this-cycle / coverage / limitations - that prints straight to PDF for a weekly report.
 
 **Q: How is industry determined?**  
 A: We classify each CVE's vendor and product names against a curated taxonomy (keywords like "hospital", "bank", "shop", "school"). It is a heuristic on real data, not a label inside the CVE, and we say so. It surfaces genuinely sector-specific software (e.g. OpenEMR and hospital-management apps under Healthcare).
@@ -137,5 +137,5 @@ A: No. It replays real NVD publications from the last 21 days and reveals real C
 - `docs/JUDGE_QA.md`: 60+ anticipated questions with answers (read this first)
 - `docs/DATA_SOURCES.md`: every URL and field
 - `backend/data/cpe_dictionary.json`: normalisation proof
-- `backend/pipeline/version_utils.py`: version‑range logic
+- `backend/pipeline/version_utils.py`: version-range logic
 - `data/sample_asset_list.txt`: official test input

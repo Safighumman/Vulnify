@@ -1,9 +1,4 @@
-# One-command local stack:  docker compose up --build
-# Then open http://localhost:8080  (frontend proxies /api to the backend)
-#
-# Provide the data feeds first (host ./data is mounted read-only into backend):
-#   ./scripts/download_data.sh        # real NVD / CISA KEV / FIRST EPSS
-#   python3 scripts/make_demo_data.py # or a synthetic offline dataset
+# Vulnify full stack. Provide feeds in ./data, then: docker compose up --build
 services:
   backend:
     build: ./backend

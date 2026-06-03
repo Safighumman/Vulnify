@@ -80,7 +80,7 @@ a{{color:#a78bff}} .muted{{color:#9498b8}} ol{{line-height:2}}
 <p class="muted">No data above? Generate a synthetic offline set first:
 <code>python scripts/make_demo_data.py</code> (use <code>python</code> on Windows),
 or run <code>scripts/download_data.sh</code> for real feeds. Then restart this server.</p>
-<p class="muted">Single‑port option: run <code>npm run build</code> in <code>frontend/</code>,
+<p class="muted">Single-port option: run <code>npm run build</code> in <code>frontend/</code>,
 restart this server, and the full UI will be served right here on
 <a href="/">http://127.0.0.1:5001</a>.</p>
 <p class="muted">Health check: <a href="/api/health">/api/health</a></p>

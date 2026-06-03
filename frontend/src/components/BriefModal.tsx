@@ -14,7 +14,7 @@ function escapeHtml(s: string): string {
 }
 
 function inline(s: string): string {
-  // bold, italics, inline code — applied after HTML escaping.
+  // bold, italics, inline code - applied after HTML escaping.
   return escapeHtml(s)
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')

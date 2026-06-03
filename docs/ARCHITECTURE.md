@@ -65,14 +65,14 @@ flowchart LR
 ### 2. Matcher (`pipeline/matcher.py`)
 
 - Scans NVD configuration `cpeMatch` **objects** (criteria + version bounds)
-- Keeps CVE if `:vendor:product:` appears (exact) or vendor+fuzzy‑product appears (wildcard)
-- De‑duplicates per `(cve_id, vendor, product)`; records the matched CPE as evidence
+- Keeps CVE if `:vendor:product:` appears (exact) or vendor+fuzzy-product appears (wildcard)
+- De-duplicates per `(cve_id, vendor, product)`; records the matched CPE as evidence
 
 ### 2b. Version check (`pipeline/version_utils.py`)
 
 - Parses the user's version and NVD's `versionStartIncluding/Excluding`, `versionEndIncluding/Excluding`, and the explicit CPE version field
-- Per‑match verdict: `in_range` / `out_of_range` / `all_versions` / `version_unknown`
-- `aggregate_verdict` combines multiple rows with a precedence rule: a single in‑range row beats any number of out‑of‑range rows; unparseable versions never become out‑of‑range (fail safe)
+- Per-match verdict: `in_range` / `out_of_range` / `all_versions` / `version_unknown`
+- `aggregate_verdict` combines multiple rows with a precedence rule: a single in-range row beats any number of out-of-range rows; unparseable versions never become out-of-range (fail safe)
 
 ### 3. Ranker (`pipeline/ranker.py`)
 
@@ -87,14 +87,14 @@ urgency_score = (1000 if KEV) + epss×100 + cvss×10      (×0.4 if version out_
 ```
 trust = CPE precision (exact 45 / wildcard 18)
       + normalisation quality (exact 30 / fuzzy ≤25)
-      + version evidence (in_range +12 / all_versions +4 / out_of_range −40)
+      + version evidence (in_range +12 / all_versions +4 / out_of_range -40)
       + signal bonuses (CVSS +10, EPSS +5, KEV +10)   → clamped 0-100
 status: out_of_range → false_positive; else trust ≥75 confirmed / ≥50 review / else false_positive
 ```
 
 ### 3b. Brief (`pipeline/brief.py`)
 
-- Renders a one‑page Markdown brief from an analysis result: executive summary, patch‑today, schedule‑this‑cycle, coverage/blind‑spots, how‑to‑read and honest limitations
+- Renders a one-page Markdown brief from an analysis result: executive summary, patch-today, schedule-this-cycle, coverage/blind-spots, how-to-read and honest limitations
 - Served at `POST /api/analyze/brief` and written by the CLI `--brief` flag
 
 ### 4. Analytics (`pipeline/analytics.py`)
@@ -122,7 +122,7 @@ status: out_of_range → false_positive; else trust ≥75 confirmed / ≥50 revi
 - **FilterBar** (`FilterBar.tsx`) drives global filters; changes refetch `/api/nexus` with query params
 - **Nexus** (`Nexus.tsx`) renders one page at a time: Overview, Live feed, Threat analysis, Geographic, Industries, Org sectors, Vendors, Confirmed exploits
 - **WorldMap** (`WorldMap.tsx`) offline vector choropleth (react-simple-maps + bundled `public/world-110m.json`) with zoom/pan/hover
-- **Analyzer** (`Analyzer.tsx`) findings cards with trust meter, **version chips**, "why this matched" evidence, risk summary, mitigation and CVE links; an **asset‑coverage / blind‑spots panel**; and an **executive‑brief modal** (`BriefModal.tsx`) that prints to PDF
+- **Analyzer** (`Analyzer.tsx`) findings cards with trust meter, **version chips**, "why this matched" evidence, risk summary, mitigation and CVE links; an **asset-coverage / blind-spots panel**; and an **executive-brief modal** (`BriefModal.tsx`) that prints to PDF
 - Visuals: severity **donut** with centered total, **radial risk gauges**, gradient bars
 
 ## Tech stack summary
@@ -137,14 +137,14 @@ status: out_of_range → false_positive; else trust ≥75 confirmed / ≥50 revi
 
 ## Performance notes
 
-- The real `CVE-2025.json` is large (tens–hundreds of MB); the first dashboard build is the only slow step
-- `loader` caches parsed CVE/KEV/EPSS; `AnalyticsEngine` and `NexusEngine` cache their indexes — repeat analyses and filter changes are then in‑memory and fast
+- The real `CVE-2025.json` is large (tens-hundreds of MB); the first dashboard build is the only slow step
+- `loader` caches parsed CVE/KEV/EPSS; `AnalyticsEngine` and `NexusEngine` cache their indexes - repeat analyses and filter changes are then in-memory and fast
 - `loader.invalidate_cache()` clears caches if feed files are swapped at runtime
 
 ## Testing & CI
 
-- `backend/tests/` — offline pytest suite (version logic, normalisation, matching, KEV‑first ranking, brief). Run: `python -m pytest tests/ -q`
-- `.github/workflows/ci.yml` — runs backend tests + frontend type‑check/build on every push
+- `backend/tests/` - offline pytest suite (version logic, normalisation, matching, KEV-first ranking, brief). Run: `python -m pytest tests/ -q`
+- `.github/workflows/ci.yml` - runs backend tests + frontend type-check/build on every push
 
 ## Security
 

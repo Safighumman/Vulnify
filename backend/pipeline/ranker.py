@@ -86,7 +86,7 @@ def build_risk_summary(
         rng = f" Affected: {affected_range}." if affected_range else ""
         version_part = (
             f" Your stated version appears to be outside the affected range, so this"
-            f" may not apply — verify before deprioritising.{rng}"
+            f" may not apply - verify before deprioritising.{rng}"
         )
     elif version_status == "all_versions":
         version_part = " All versions of this product are listed as affected."

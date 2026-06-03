@@ -1,20 +1,11 @@
 #!/usr/bin/env python3
-"""Generate a small, clearly-synthetic offline dataset for Vulnify.
+"""Generate a small, synthetic offline dataset for Vulnify.
 
-This is a DEVELOPMENT / DEMO fallback for when the real NVD, CISA KEV and FIRST
-EPSS feeds cannot be downloaded (e.g. an offline judging room with no shared
-drive, or CI). It writes files in the exact same shape as the real feeds so the
-pipeline code path is identical:
-
-    data/CVE-2025.json                      (FKIE/NVD 2.0 list of CVE objects)
-    data/known_exploited_vulnerabilities.json   (CISA KEV catalogue shape)
-    data/epss_scores-<today>.csv            (FIRST EPSS CSV: cve,epss,percentile)
-
-The records are SYNTHETIC. Every generated CVE id is prefixed with the year and
-a deterministic counter; descriptions say "(synthetic demo record)". Do NOT
-present this data as real in a demo — run ``scripts/download_data.sh`` to fetch
-the genuine feeds. The generator exists so the rest of the system can be
-exercised, tested and screenshotted without network access.
+A fallback for when the real NVD, CISA KEV and FIRST EPSS feeds are unavailable.
+It writes files in the same shape as the real feeds (data/CVE-2025.json,
+data/known_exploited_vulnerabilities.json, data/epss_scores-<date>.csv) so the
+pipeline runs unchanged. The records are synthetic; run scripts/download_data.sh
+for the genuine feeds.
 """
 from __future__ import annotations
 
