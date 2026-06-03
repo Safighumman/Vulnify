@@ -1,0 +1,25 @@
+# One-command local stack:  docker compose up --build
+# Then open http://localhost:8080  (frontend proxies /api to the backend)
+#
+# Provide the data feeds first (host ./data is mounted read-only into backend):
+#   ./scripts/download_data.sh        # real NVD / CISA KEV / FIRST EPSS
+#   python3 scripts/make_demo_data.py # or a synthetic offline dataset
+services:
+  backend:
+    build: ./backend
+    volumes:
+      - ./data:/data:ro
+    environment:
+      # loader resolves DATA_DIR from repo root; mount keeps it in sync
+      - PYTHONUNBUFFERED=1
+    expose:
+      - "5001"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+    restart: unless-stopped

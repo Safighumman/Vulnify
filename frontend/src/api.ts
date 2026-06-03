@@ -15,11 +15,18 @@ export interface CveReference {
   tags: string[];
 }
 
+export type VersionStatus =
+  | 'in_range'
+  | 'out_of_range'
+  | 'all_versions'
+  | 'version_unknown';
+
 export interface CveResult {
   rank: number;
   cve_id: string;
   affected_asset: string;
   original_asset?: string;
+  asset_version?: string | null;
   vendor?: string;
   product?: string;
   cvss: number | null;
@@ -31,6 +38,11 @@ export interface CveResult {
   ransomware?: string | null;
   weakness?: string | null;
   weakness_id?: string | null;
+  version_status?: VersionStatus;
+  version_label?: string;
+  affected_range?: string | null;
+  matched_cpe?: string | null;
+  cpe_precision?: string | null;
   trust_score: number;
   status: 'confirmed' | 'review' | 'false_positive';
   urgency_score: number;
@@ -42,11 +54,23 @@ export interface CveResult {
   description?: string;
 }
 
+export interface NormalizedAsset {
+  original: string;
+  version?: string | null;
+  cpe: string;
+  vendor?: string;
+  product?: string;
+  match_score: number;
+  match_method: string;
+}
+
 export interface AnalysisResponse {
   success: boolean;
   results?: CveResult[];
   summary?: {
     total_assets: number;
+    normalized_count?: number;
+    failed_count?: number;
     matched_cves: number;
     kev_count: number;
     critical_cvss_count: number;
@@ -54,14 +78,11 @@ export interface AnalysisResponse {
     confirmed_count: number;
     review_count: number;
     false_positive_count: number;
+    version_in_range_count?: number;
+    version_out_of_range_count?: number;
   };
-  assets_normalized?: Array<{
-    original: string;
-    cpe: string;
-    match_score: number;
-    match_method: string;
-  }>;
-  failed_assets?: Array<{ name: string; reason: string }>;
+  assets_normalized?: NormalizedAsset[];
+  failed_assets?: Array<{ name: string; version?: string | null; reason: string }>;
   error?: string;
 }
 
@@ -307,6 +328,22 @@ export async function analyzeAssets(assets: string): Promise<AnalysisResponse> {
 
 export async function analyzeSample(): Promise<AnalysisResponse> {
   const r = await fetch(`${API}/analyze/sample`);
+  return r.json();
+}
+
+export interface BriefResponse {
+  success: boolean;
+  brief: string;
+  result: AnalysisResponse;
+}
+
+export async function fetchBrief(assets: string): Promise<BriefResponse> {
+  const r = await fetch(`${API}/analyze/brief`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ assets }),
+  });
+  if (!r.ok) throw new Error('Brief generation failed');
   return r.json();
 }
 

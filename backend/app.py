@@ -10,6 +10,7 @@ from flask_cors import CORS
 
 from pipeline.loader import data_status
 from pipeline.service import (
+    generate_brief,
     get_dashboard_analytics,
     get_nexus_analytics,
     get_nexus_filter_options,
@@ -87,6 +88,7 @@ def export_csv():
             "rank",
             "cve_id",
             "affected_asset",
+            "asset_version",
             "status",
             "severity",
             "cvss",
@@ -94,6 +96,8 @@ def export_csv():
             "epss",
             "epss_percentile",
             "kev_flag",
+            "version_status",
+            "affected_range",
             "weakness",
             "risk_summary",
             "mitigation",
@@ -109,6 +113,28 @@ def export_csv():
             as_attachment=True,
             download_name="cve_priority_report.csv",
         )
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@app.route("/api/analyze/brief", methods=["POST"])
+def analyze_brief():
+    body = request.get_json(silent=True) or {}
+    asset_text = body.get("assets", "")
+    year = body.get("year")
+    if not asset_text.strip():
+        return jsonify({"success": False, "error": "No asset list provided"}), 400
+    try:
+        out = generate_brief(asset_text, year=year)
+        fmt = request.args.get("format")
+        if fmt == "md":
+            return send_file(
+                io.BytesIO(out["brief"].encode()),
+                mimetype="text/markdown",
+                as_attachment=True,
+                download_name="vulnify_priority_brief.md",
+            )
+        return jsonify(out)
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 500
 

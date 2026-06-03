@@ -15,6 +15,16 @@ class DataLoadError(Exception):
     pass
 
 
+# Feeds are static for the life of the process, but loading + parsing the CVE
+# JSON is expensive (tens of MB). Cache parsed results so repeated /analyze and
+# dashboard requests are instant. Call invalidate_cache() if files are swapped.
+_CACHE: dict[str, Any] = {}
+
+
+def invalidate_cache() -> None:
+    _CACHE.clear()
+
+
 def _first_existing(paths: list[Path]) -> Path | None:
     for p in paths:
         if p.exists():
@@ -23,22 +33,23 @@ def _first_existing(paths: list[Path]) -> Path | None:
 
 
 def load_kev() -> set[str]:
-    if not KEV_FILE.exists():
-        raise DataLoadError(f"KEV file not found: {KEV_FILE}")
-    with open(KEV_FILE, encoding="utf-8") as f:
-        data = json.load(f)
-    return {entry["cveID"] for entry in data.get("vulnerabilities", [])}
+    return {entry["cveID"] for entry in load_kev_details() if entry.get("cveID")}
 
 
 def load_kev_details() -> list[dict[str, Any]]:
+    if "kev" in _CACHE:
+        return _CACHE["kev"]
     if not KEV_FILE.exists():
         return []
     with open(KEV_FILE, encoding="utf-8") as f:
         data = json.load(f)
-    return data.get("vulnerabilities", [])
+    _CACHE["kev"] = data.get("vulnerabilities", [])
+    return _CACHE["kev"]
 
 
 def load_epss() -> dict[str, dict[str, float]]:
+    if "epss" in _CACHE:
+        return _CACHE["epss"]
     files = sorted(DATA_DIR.glob(EPSS_GLOB))
     if not files:
         gz_files = sorted(DATA_DIR.glob("epss_scores-*.csv.gz"))
@@ -60,11 +71,16 @@ def load_epss() -> dict[str, dict[str, float]]:
             "epss": float(row.get("epss", 0) or 0),
             "percentile": float(row.get("percentile", 0) or 0),
         }
+    _CACHE["epss"] = result
     return result
 
 
 def load_cve_records(year: int | None = None) -> list[dict[str, Any]]:
     """Load CVE records from FKIE/NVD JSON files."""
+    cache_key = f"cve:{year or 'default'}"
+    if cache_key in _CACHE:
+        return _CACHE[cache_key]
+
     paths: list[Path] = []
     if year:
         paths = [DATA_DIR / f"CVE-{year}.json"]
@@ -84,14 +100,18 @@ def load_cve_records(year: int | None = None) -> list[dict[str, Any]]:
         data = json.load(f)
 
     if isinstance(data, dict) and "CVE_Items" in data:
-        return data["CVE_Items"]
-    if isinstance(data, dict) and "cve_items" in data:
-        return data["cve_items"]
-    if isinstance(data, dict) and "vulnerabilities" in data:
-        return [v.get("cve", v) for v in data["vulnerabilities"]]
-    if isinstance(data, list):
-        return data
-    raise DataLoadError(f"Unrecognized CVE JSON structure in {cve_path}")
+        records = data["CVE_Items"]
+    elif isinstance(data, dict) and "cve_items" in data:
+        records = data["cve_items"]
+    elif isinstance(data, dict) and "vulnerabilities" in data:
+        records = [v.get("cve", v) for v in data["vulnerabilities"]]
+    elif isinstance(data, list):
+        records = data
+    else:
+        raise DataLoadError(f"Unrecognized CVE JSON structure in {cve_path}")
+
+    _CACHE[cache_key] = records
+    return records
 
 
 def _cve_body(item: dict) -> dict:
@@ -126,12 +146,17 @@ def extract_description(item: dict) -> str:
     return "No description available."
 
 
-def extract_cpe_matches(item: dict) -> list[str]:
-    """Return CPE match strings from configuration nodes."""
+def extract_cpe_match_objects(item: dict) -> list[dict]:
+    """Return full CPE match objects (criteria + version bounds) from configs.
+
+    Unlike :func:`extract_cpe_matches`, this preserves ``versionStartIncluding``,
+    ``versionEndExcluding`` etc. so the matcher can decide whether the user's
+    specific version falls inside the affected range.
+    """
     cve = _cve_body(item)
     configs = cve.get("configurations") or item.get("configurations") or []
 
-    cpe_list: list[str] = []
+    matches: list[dict] = []
     nodes_list = configs if isinstance(configs, list) else [configs]
 
     def walk_nodes(nodes: list) -> None:
@@ -140,8 +165,17 @@ def extract_cpe_matches(item: dict) -> list[str]:
                 continue
             for match in node.get("cpeMatch", []) or []:
                 criteria = match.get("criteria") or match.get("cpe23Uri")
-                if criteria:
-                    cpe_list.append(criteria.lower())
+                if not criteria:
+                    continue
+                matches.append(
+                    {
+                        "criteria": criteria.lower(),
+                        "versionStartIncluding": match.get("versionStartIncluding"),
+                        "versionStartExcluding": match.get("versionStartExcluding"),
+                        "versionEndIncluding": match.get("versionEndIncluding"),
+                        "versionEndExcluding": match.get("versionEndExcluding"),
+                    }
+                )
             if node.get("children"):
                 walk_nodes(node["children"])
             if node.get("nodes"):
@@ -150,7 +184,12 @@ def extract_cpe_matches(item: dict) -> list[str]:
     for cfg in nodes_list:
         if isinstance(cfg, dict):
             walk_nodes(cfg.get("nodes", [cfg]))
-    return cpe_list
+    return matches
+
+
+def extract_cpe_matches(item: dict) -> list[str]:
+    """Return CPE match strings (criteria only) from configuration nodes."""
+    return [m["criteria"] for m in extract_cpe_match_objects(item)]
 
 
 def extract_cwes(item: dict) -> list[str]:

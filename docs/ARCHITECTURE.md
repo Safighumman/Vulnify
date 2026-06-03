@@ -18,7 +18,9 @@ flowchart LR
     subgraph pipeline [Python Pipeline]
         N[Normalise assets to CPE]
         M[Match CVEs by CPE]
+        V[Version-range check]
         R[Rank + trust score + mitigation]
+        B[One-page brief]
         NX[Nexus record index + query/filters]
     end
 
@@ -27,16 +29,20 @@ flowchart LR
         UI[React Nexus dashboard + analyzer]
         MAP[Offline world map topojson]
         CLI[run_analysis.py]
+        CSV[CSV / Markdown brief]
     end
 
     A --> N
     CPE --> N
     N --> M
     NVD --> M
-    M --> R
+    M --> V
+    V --> R
     KEV --> R
     EPSS --> R
+    R --> B
     R --> API
+    B --> CSV
     NVD --> NX
     KEV --> NX
     EPSS --> NX
@@ -58,25 +64,38 @@ flowchart LR
 
 ### 2. Matcher (`pipeline/matcher.py`)
 
-- Scans NVD configuration `cpeMatch` entries
-- Keeps CVE if `:vendor:product:` appears in any CPE string for a normalised asset
+- Scans NVD configuration `cpeMatch` **objects** (criteria + version bounds)
+- Keeps CVE if `:vendor:product:` appears (exact) or vendor+fuzzy‑product appears (wildcard)
+- De‑duplicates per `(cve_id, vendor, product)`; records the matched CPE as evidence
+
+### 2b. Version check (`pipeline/version_utils.py`)
+
+- Parses the user's version and NVD's `versionStartIncluding/Excluding`, `versionEndIncluding/Excluding`, and the explicit CPE version field
+- Per‑match verdict: `in_range` / `out_of_range` / `all_versions` / `version_unknown`
+- `aggregate_verdict` combines multiple rows with a precedence rule: a single in‑range row beats any number of out‑of‑range rows; unparseable versions never become out‑of‑range (fail safe)
 
 ### 3. Ranker (`pipeline/ranker.py`)
 
 ```
-urgency_score = (1000 if KEV) + epss×100 + cvss×10
+urgency_score = (1000 if KEV) + epss×100 + cvss×10      (×0.4 if version out_of_range)
 ```
 
 - Sort descending
-- Template-based plain-English `risk_summary`
-
-- Also computes a **trust score** and **status** (confirmed / review / false positive) per finding, plus **mitigation** text and **NVD/MITRE links**.
+- Template-based plain-English `risk_summary` (now includes the version verdict and affected range)
+- Computes a **trust score** and **status** (confirmed / review / false positive), **mitigation** text, and **NVD/MITRE links**.
 
 ```
-trust = CPE precision (exact/wildcard)
-      + normalisation quality (exact/fuzzy score)
-      + signal bonuses (CVSS, EPSS, KEV)   → clamped 0-100
+trust = CPE precision (exact 45 / wildcard 18)
+      + normalisation quality (exact 30 / fuzzy ≤25)
+      + version evidence (in_range +12 / all_versions +4 / out_of_range −40)
+      + signal bonuses (CVSS +10, EPSS +5, KEV +10)   → clamped 0-100
+status: out_of_range → false_positive; else trust ≥75 confirmed / ≥50 review / else false_positive
 ```
+
+### 3b. Brief (`pipeline/brief.py`)
+
+- Renders a one‑page Markdown brief from an analysis result: executive summary, patch‑today, schedule‑this‑cycle, coverage/blind‑spots, how‑to‑read and honest limitations
+- Served at `POST /api/analyze/brief` and written by the CLI `--brief` flag
 
 ### 4. Analytics (`pipeline/analytics.py`)
 
@@ -103,7 +122,7 @@ trust = CPE precision (exact/wildcard)
 - **FilterBar** (`FilterBar.tsx`) drives global filters; changes refetch `/api/nexus` with query params
 - **Nexus** (`Nexus.tsx`) renders one page at a time: Overview, Live feed, Threat analysis, Geographic, Industries, Org sectors, Vendors, Confirmed exploits
 - **WorldMap** (`WorldMap.tsx`) offline vector choropleth (react-simple-maps + bundled `public/world-110m.json`) with zoom/pan/hover
-- **Analyzer** (`Analyzer.tsx`) findings cards with trust meter, risk summary, mitigation and CVE links
+- **Analyzer** (`Analyzer.tsx`) findings cards with trust meter, **version chips**, "why this matched" evidence, risk summary, mitigation and CVE links; an **asset‑coverage / blind‑spots panel**; and an **executive‑brief modal** (`BriefModal.tsx`) that prints to PDF
 - Visuals: severity **donut** with centered total, **radial risk gauges**, gradient bars
 
 ## Tech stack summary
@@ -118,17 +137,26 @@ trust = CPE precision (exact/wildcard)
 
 ## Performance notes
 
-- CVE-2025.json ~214MB, first dashboard load may take 30 to 90 seconds
-- Results cached in `AnalyticsEngine._cache`
-- Stack analysis filters in one pass; typically faster for matched subset
+- The real `CVE-2025.json` is large (tens–hundreds of MB); the first dashboard build is the only slow step
+- `loader` caches parsed CVE/KEV/EPSS; `AnalyticsEngine` and `NexusEngine` cache their indexes — repeat analyses and filter changes are then in‑memory and fast
+- `loader.invalidate_cache()` clears caches if feed files are swapped at runtime
+
+## Testing & CI
+
+- `backend/tests/` — offline pytest suite (version logic, normalisation, matching, KEV‑first ranking, brief). Run: `python -m pytest tests/ -q`
+- `.github/workflows/ci.yml` — runs backend tests + frontend type‑check/build on every push
 
 ## Security
 
 - No authentication (local hackathon demo)
-- Do not expose to public internet without hardening
-- All vulnerability data is public OSINT
+- Do not expose to public internet without hardening (auth, RBAC, rate limiting, TLS)
+- The asset list is processed in memory and never persisted or sent anywhere; all vulnerability data is public OSINT
 
-## Deployment (demo laptop)
+## Deployment
 
+**Demo laptop**  
 Terminal 1: `cd backend && source .venv/bin/activate && python app.py`  
-Terminal 2: `cd frontend && npm run dev`
+Terminal 2: `cd frontend && npm run dev`  (or `./start.sh` for both)
+
+**Containers**  
+`docker compose up --build` → frontend on `:8080` (nginx serves the build and proxies `/api` to the gunicorn backend). Mount real or synthetic data into `./data` first.
