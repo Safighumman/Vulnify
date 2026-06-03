@@ -2131,3 +2131,286 @@ code {
     display: none;
   }
 }
+
+/* ============================================================
+   Version-match chips, match evidence, coverage panel,
+   analyzer hero and the executive brief modal.
+   ============================================================ */
+
+/* Version chips read as short sentences, so opt out of the uppercase badge look */
+.badge.vchip {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+.badge.vchip.in {
+  background: rgba(6, 214, 160, 0.16);
+  color: #4ade80;
+  border-color: rgba(6, 214, 160, 0.35);
+}
+.badge.vchip.out {
+  background: rgba(255, 183, 3, 0.16);
+  color: #ffce5a;
+  border-color: rgba(255, 183, 3, 0.38);
+}
+.badge.vchip.all {
+  background: rgba(124, 92, 255, 0.16);
+  color: #c4b5fd;
+  border-color: rgba(124, 92, 255, 0.3);
+}
+.badge.vchip.unk {
+  background: rgba(148, 152, 184, 0.14);
+  color: var(--muted);
+  border-color: rgba(148, 152, 184, 0.25);
+}
+
+/* "Why this matched" evidence block */
+.fb-evidence {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.ev-row {
+  font-size: 0.82rem;
+  color: var(--text);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: baseline;
+}
+.ev-row em {
+  font-style: normal;
+  color: var(--muted);
+  min-width: 96px;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.ev-row code,
+.ev-cpe {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.74rem;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.1rem 0.4rem;
+  color: var(--cyan);
+  word-break: break-all;
+}
+
+/* Asset coverage / blind-spot panel */
+.coverage-panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-top: 1.25rem;
+}
+@media (max-width: 820px) {
+  .coverage-panel {
+    grid-template-columns: 1fr;
+  }
+}
+.coverage-col h3 {
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.coverage-count {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+}
+.coverage-count.ok {
+  background: rgba(6, 214, 160, 0.18);
+  color: #4ade80;
+}
+.coverage-count.warn {
+  background: rgba(255, 183, 3, 0.18);
+  color: #ffce5a;
+}
+.coverage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.coverage-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+}
+.coverage-item.failed {
+  border-color: rgba(255, 183, 3, 0.3);
+  background: rgba(255, 183, 3, 0.06);
+}
+.coverage-name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.coverage-cpe {
+  flex: 1;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.72rem;
+  color: var(--cyan);
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.coverage-method {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.12rem 0.45rem;
+  border-radius: 6px;
+  background: rgba(6, 214, 160, 0.16);
+  color: #4ade80;
+}
+.coverage-method.fuzzy {
+  background: rgba(124, 92, 255, 0.18);
+  color: #c4b5fd;
+}
+.coverage-reason {
+  margin-left: auto;
+  color: #ffce5a;
+  font-size: 0.74rem;
+}
+.coverage-note {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin: 0 0 0.75rem;
+  line-height: 1.5;
+}
+.coverage-note.ok {
+  color: #4ade80;
+}
+
+/* Analyzer empty / hero state */
+.analyzer-hero {
+  margin-top: 1.25rem;
+  text-align: center;
+  padding: 2.5rem 2rem;
+  background: var(--gradient-panel);
+}
+.analyzer-hero h3 {
+  font-size: 1.4rem;
+  margin: 0 0 0.75rem;
+  background: var(--gradient-hero);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.analyzer-hero p {
+  max-width: 720px;
+  margin: 0 auto 1.5rem;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* Executive brief modal */
+.btn.sm {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.78rem;
+}
+.brief-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 4, 12, 0.78);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 2rem;
+  animation: fade-in 0.2s var(--ease-out);
+}
+.brief-modal {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft), var(--shadow-glow);
+  width: min(780px, 100%);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.brief-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.brief-modal-head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.brief-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.brief-modal-body {
+  padding: 1.5rem 1.75rem;
+  overflow-y: auto;
+}
+
+/* Markdown rendering inside the brief */
+.markdown-body h1 {
+  font-size: 1.4rem;
+  margin: 0 0 0.25rem;
+  background: var(--gradient-hero);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.markdown-body h2 {
+  font-size: 1.05rem;
+  margin: 1.5rem 0 0.5rem;
+  color: var(--cyan);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.3rem;
+}
+.markdown-body h3 {
+  font-size: 0.95rem;
+  margin: 1rem 0 0.4rem;
+}
+.markdown-body p {
+  color: var(--text);
+  line-height: 1.6;
+  font-size: 0.88rem;
+  margin: 0.5rem 0;
+}
+.markdown-body ul {
+  margin: 0.5rem 0;
+  padding-left: 1.2rem;
+}
+.markdown-body li {
+  margin: 0.3rem 0;
+  line-height: 1.55;
+  font-size: 0.86rem;
+}
+.markdown-body code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.78rem;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 0.1rem 0.4rem;
+  border-radius: 5px;
+  color: var(--cyan);
+}
+.markdown-body strong {
+  color: #fff;
+}

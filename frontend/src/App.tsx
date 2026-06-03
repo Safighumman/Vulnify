@@ -88,7 +88,16 @@ function App() {
   const runSample = async () => {
     setAnalyzeLoading(true);
     try {
-      const res = await analyzeSample();
+      // Load the sample text into the input first so it becomes the single
+      // source of truth - CSV export and the executive brief reuse `assets`.
+      let text = assets;
+      try {
+        text = await fetchSampleAssets();
+        if (text) setAssets(text);
+      } catch {
+        /* fall back to whatever is in the box */
+      }
+      const res = text ? await analyzeAssets(text) : await analyzeSample();
       setAnalysis(res);
     } catch (e) {
       setAnalysis({

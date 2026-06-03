@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from .analytics import AnalyticsEngine
+from .brief import build_brief
 from .nexus import get_nexus_dashboard, get_nexus_filters, get_nexus_stream
 from .loader import load_epss, load_kev, load_kev_details
 from .matcher import match_cves_to_assets
@@ -37,6 +38,10 @@ def run_analysis(asset_text: str, year: int | None = None) -> dict[str, Any]:
     confirmed = sum(1 for r in ranked if r["status"] == "confirmed")
     review = sum(1 for r in ranked if r["status"] == "review")
     false_positive = sum(1 for r in ranked if r["status"] == "false_positive")
+    version_in_range = sum(1 for r in ranked if r.get("version_status") == "in_range")
+    version_out_of_range = sum(
+        1 for r in ranked if r.get("version_status") == "out_of_range"
+    )
 
     return {
         "success": True,
@@ -56,6 +61,8 @@ def run_analysis(asset_text: str, year: int | None = None) -> dict[str, Any]:
         "results": ranked,
         "summary": {
             "total_assets": len(normalized) + len(failed),
+            "normalized_count": len(normalized),
+            "failed_count": len(failed),
             "matched_cves": len(ranked),
             "kev_count": kev_count,
             "critical_cvss_count": critical,
@@ -63,8 +70,16 @@ def run_analysis(asset_text: str, year: int | None = None) -> dict[str, Any]:
             "confirmed_count": confirmed,
             "review_count": review,
             "false_positive_count": false_positive,
+            "version_in_range_count": version_in_range,
+            "version_out_of_range_count": version_out_of_range,
         },
     }
+
+
+def generate_brief(asset_text: str, year: int | None = None) -> dict[str, Any]:
+    """Run analysis and return a one-page Markdown brief alongside the result."""
+    result = run_analysis(asset_text, year=year)
+    return {"success": result.get("success", False), "brief": build_brief(result), "result": result}
 
 
 def get_dashboard_analytics(year: int | None = None) -> dict[str, Any]:

@@ -1,0 +1,31 @@
+# ---- Vulnerability data feeds (downloaded or generated; never commit) ----
+data/CVE-*.json
+data/CVE-*.json.xz
+data/known_exploited_vulnerabilities.json
+data/epss_scores-*.csv
+data/epss_scores-*.csv.gz
+data/official-cpe-dictionary*.xml
+!data/sample_asset_list.txt
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---- Node / frontend ----
+node_modules/
+frontend/.vite/
+*.local
+# frontend/dist is committed on purpose so the app runs with Python only (no npm)
+
+# ---- Editors / OS ----
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*.log

@@ -14,15 +14,14 @@ echo "==> Downloading EPSS scores (latest)..."
 DATE=$(date +%Y-%m-%d)
 EPSS_URL="https://epss.empiricalsecurity.com/epss_scores-${DATE}.csv.gz"
 if ! curl -fsSL -o "$DATA/epss_scores-${DATE}.csv.gz" "$EPSS_URL"; then
-  DATE="2026-06-02"
+  # EPSS for "today" may not be published yet; fall back to yesterday.
+  DATE=$(date -d "yesterday" +%Y-%m-%d 2>/dev/null || date -v-1d +%Y-%m-%d)
   EPSS_URL="https://epss.empiricalsecurity.com/epss_scores-${DATE}.csv.gz"
   curl -fsSL -o "$DATA/epss_scores-${DATE}.csv.gz" "$EPSS_URL"
 fi
 gunzip -kf "$DATA/epss_scores-${DATE}.csv.gz" || true
-mv -f "$DATA/epss_scores-${DATE}.csv" "$DATA/epss_scores-${DATE}.csv" 2>/dev/null || \
-  cp "$DATA/epss_scores-${DATE}.csv" "$DATA/epss_scores-latest.csv" 2>/dev/null || true
 
-# Symlink latest EPSS for loader glob
+# Keep a stable "latest" copy so the loader glob always resolves
 LATEST=$(ls -t "$DATA"/epss_scores-*.csv 2>/dev/null | head -1)
 if [ -n "$LATEST" ]; then
   cp "$LATEST" "$DATA/epss_scores-latest.csv"
@@ -43,3 +42,6 @@ echo ""
 echo "Data files in $DATA:"
 ls -lh "$DATA"
 echo "Done."
+echo ""
+echo "No network / feeds unavailable? Generate a synthetic offline dataset with:"
+echo "  python3 scripts/make_demo_data.py"

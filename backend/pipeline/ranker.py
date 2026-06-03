@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from .config import CVSS_WEIGHT, EPSS_WEIGHT, KEV_BOOST
+from .version_utils import VERSION_STATUS_LABEL
 
 CWE_LABELS = {
     "CWE-79": "Cross-Site Scripting",
@@ -56,6 +57,8 @@ def build_risk_summary(
     in_kev: bool,
     cvss: float | None,
     weakness: str | None,
+    version_status: str | None = None,
+    affected_range: str | None = None,
 ) -> str:
     sev = severity_label(cvss)
     weakness_part = f"a {weakness} flaw" if weakness else "a security weakness"
@@ -74,9 +77,23 @@ def build_risk_summary(
     else:
         impact = "Impact is limited, but it should still be tracked for completeness."
     likelihood = epss_risk_label(epss)
+
+    version_part = ""
+    if version_status == "in_range":
+        rng = f" ({affected_range})" if affected_range else ""
+        version_part = f" Your version is within the affected range{rng}."
+    elif version_status == "out_of_range":
+        rng = f" Affected: {affected_range}." if affected_range else ""
+        version_part = (
+            f" Your stated version appears to be outside the affected range, so this"
+            f" may not apply - verify before deprioritising.{rng}"
+        )
+    elif version_status == "all_versions":
+        version_part = " All versions of this product are listed as affected."
+
     return (
         f"{product} is affected by {weakness_part}. {impact} "
-        f"Real-world exploitation likelihood is {likelihood} (EPSS {epss:.2%})."
+        f"Real-world exploitation likelihood is {likelihood} (EPSS {epss:.2%}).{version_part}"
     )
 
 
@@ -124,6 +141,7 @@ def compute_trust_score(
     in_kev: bool,
     has_cvss: bool,
     has_epss: bool,
+    version_status: str | None = None,
 ) -> int:
     """Confidence (0-100) that this finding genuinely applies to the asset."""
     score = 0.0
@@ -146,10 +164,22 @@ def compute_trust_score(
     if in_kev:
         score += 10  # KEV confirms it is a real, exploited vulnerability
 
+    # Version-range evidence: the user's version places (or removes) the finding.
+    if version_status == "in_range":
+        score += 12
+    elif version_status == "all_versions":
+        score += 4
+    elif version_status == "out_of_range":
+        score -= 40  # we parsed the version and it is outside every affected range
+
     return max(0, min(100, round(score)))
 
 
-def finding_status(trust: int) -> str:
+def finding_status(trust: int, version_status: str | None = None) -> str:
+    # Hard evidence the running version is not in any affected range outranks the
+    # numeric trust: surface it as a likely false positive so it can be hidden.
+    if version_status == "out_of_range":
+        return "false_positive"
     if trust >= 75:
         return "confirmed"
     if trust >= 50:
@@ -157,9 +187,15 @@ def finding_status(trust: int) -> str:
     return "false_positive"
 
 
-def urgency_score(epss: float, in_kev: bool, cvss: float | None) -> float:
+def urgency_score(
+    epss: float, in_kev: bool, cvss: float | None, version_status: str | None = None
+) -> float:
     cvss_val = cvss if cvss is not None else 0.0
-    return (KEV_BOOST if in_kev else 0) + epss * EPSS_WEIGHT + cvss_val * CVSS_WEIGHT
+    base = (KEV_BOOST if in_kev else 0) + epss * EPSS_WEIGHT + cvss_val * CVSS_WEIGHT
+    # Demote findings the running version is outside of, without losing them.
+    if version_status == "out_of_range":
+        base *= 0.4
+    return base
 
 
 def enrich_and_rank(
@@ -182,6 +218,8 @@ def enrich_and_rank(
         cwes = m.get("cwes") or []
         weakness = cwe_label(cwes[0]) if cwes else None
         kev_detail = kev_detail_map.get(cve_id)
+        version_status = m.get("version_status")
+        affected_range = m.get("affected_range")
 
         trust = compute_trust_score(
             cpe_precision=m.get("cpe_precision"),
@@ -190,12 +228,14 @@ def enrich_and_rank(
             in_kev=in_kev,
             has_cvss=cvss is not None,
             has_epss=has_epss,
+            version_status=version_status,
         )
 
         row = {
             "cve_id": cve_id,
             "affected_asset": m["affected_asset"],
             "original_asset": m.get("original_asset"),
+            "asset_version": m.get("asset_version"),
             "vendor": m.get("vendor"),
             "product": m.get("product"),
             "cvss": cvss,
@@ -209,11 +249,17 @@ def enrich_and_rank(
             else None,
             "weakness": weakness,
             "weakness_id": cwes[0] if cwes else None,
+            "version_status": version_status,
+            "version_label": VERSION_STATUS_LABEL.get(version_status, ""),
+            "affected_range": affected_range,
+            "matched_cpe": m.get("matched_cpe"),
+            "cpe_precision": m.get("cpe_precision"),
             "trust_score": trust,
-            "status": finding_status(trust),
-            "urgency_score": urgency_score(epss, in_kev, cvss),
+            "status": finding_status(trust, version_status),
+            "urgency_score": urgency_score(epss, in_kev, cvss, version_status),
             "risk_summary": build_risk_summary(
-                m["affected_asset"], epss, in_kev, cvss, weakness
+                m["affected_asset"], epss, in_kev, cvss, weakness,
+                version_status, affected_range,
             ),
             "mitigation": build_mitigation(in_kev, cvss, kev_detail, weakness),
             "cve_url": f"https://nvd.nist.gov/vuln/detail/{cve_id}",

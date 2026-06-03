@@ -1,0 +1,20 @@
+# Vulnify full stack. Provide feeds in ./data, then: docker compose up --build
+services:
+  backend:
+    build: ./backend
+    volumes:
+      - ./data:/data:ro
+    environment:
+      # loader resolves DATA_DIR from repo root; mount keeps it in sync
+      - PYTHONUNBUFFERED=1
+    expose:
+      - "5001"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+    restart: unless-stopped
