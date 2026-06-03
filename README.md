@@ -60,91 +60,51 @@ The six evaluation criteria (data pipeline, normalisation quality, matching accu
 
 ## 4. Quick start
 
-> Run the commands one line at a time. The `&&` separator does not work in older Windows PowerShell. On Windows use `python`; on macOS and Linux use `python3`.
+The frontend is prebuilt and the backend creates demo data on first run, so you only need Python. No Node, no npm, no second terminal.
 
-### Windows (PowerShell)
-
-To avoid the "running scripts is disabled" error, call the virtual environment's Python directly instead of activating it.
+**Windows (PowerShell).** From the project folder, paste this block:
 
 ```powershell
-# 1) Get the data (one-time). No network? Generate a synthetic offline set:
-python scripts\make_demo_data.py
-
-# 2) Backend
-cd backend
-python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe app.py        # API on http://127.0.0.1:5001
-
-# 3) Frontend (new terminal, from the project root)
-cd frontend
-npm install
-npm run dev                            # UI on http://localhost:5173
+python -m pip install -r backend\requirements.txt
+python backend\app.py
 ```
 
-If you prefer to activate the venv, first allow it for the current window only:
-`Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`, then `.venv\Scripts\Activate.ps1`.
-
-### macOS and Linux
+**macOS and Linux.** From the project folder:
 
 ```bash
-# 1) Data: real feeds, or a synthetic offline set
-chmod +x scripts/download_data.sh
-./scripts/download_data.sh             # or: python3 scripts/make_demo_data.py
-
-# 2) Backend
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python app.py                          # API on http://127.0.0.1:5001
-
-# 3) Frontend (new terminal)
-cd frontend
-npm install
-npm run dev                            # UI on http://localhost:5173
+python3 -m pip install -r backend/requirements.txt
+python3 backend/app.py
 ```
 
-Then open **http://localhost:5173**. On macOS and Linux you can run both servers at once with `./start.sh`; on Windows use `start.ps1` (see below).
+Then open one link: **http://127.0.0.1:5001**
 
-> The backend root `http://127.0.0.1:5001/` is the API, not the UI. Opening it shows a status page, which is expected. The dashboard is on port 5173.
-
-### Single port (no second terminal)
-
-Build the frontend once, then the backend serves the whole app on one port.
-
-```
-cd frontend
-npm install
-npm run build
-cd ..\backend
-python app.py
-```
-
-Now open **http://127.0.0.1:5001**. The full UI is served there, and the API is on the same origin, so there is no proxy or CORS to worry about.
-
-### Windows one-command launcher
-
-```
-powershell -ExecutionPolicy Bypass -File .\start.ps1
-```
-
-### Docker
-
-```bash
-python3 scripts/make_demo_data.py      # or ./scripts/download_data.sh
-docker compose up --build              # UI on http://localhost:8080
-```
+That is the whole app (dashboard and analyzer) on a single port. The first run prints `Vulnify is ready` and generates a synthetic offline dataset automatically; to use the real NVD, CISA KEV, and FIRST EPSS feeds instead, run `scripts/download_data.sh` (or `python scripts/make_demo_data.py`) before starting.
 
 ### CLI
-
-Activate the venv first (macOS and Linux: `source backend/.venv/bin/activate`; Windows: use `backend\.venv\Scripts\python.exe`). Then:
 
 ```bash
 python run_analysis.py data/sample_asset_list.txt
 python run_analysis.py data/sample_asset_list.txt --csv report.csv --brief brief.md
 python run_analysis.py data/sample_asset_list.txt --hide-fp --top 15
 ```
+
+### Docker
+
+```bash
+docker compose up --build              # UI on http://localhost:8080
+```
+
+### Developer mode (live reload)
+
+Only needed if you are changing the frontend code. Run the backend as above, then in a second terminal start the Vite dev server with hot reload:
+
+```bash
+cd frontend
+npm install
+npm run dev                            # UI on http://localhost:5173
+```
+
+After editing frontend code, run `npm run build` once so the single-port app on 5001 picks up the changes.
 
 ---
 

@@ -19,9 +19,9 @@ venv/
 
 # ---- Node / frontend ----
 node_modules/
-frontend/dist/
 frontend/.vite/
 *.local
+# frontend/dist is committed on purpose so the app runs with Python only (no npm)
 
 # ---- Editors / OS ----
 .vscode/

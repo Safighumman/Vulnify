@@ -249,5 +249,31 @@ def static_or_spa(path: str):
     abort(404)
 
 
+def _ensure_demo_data() -> None:
+    """On first run, create a synthetic dataset if no CVE feed is present."""
+    from pipeline.config import DATA_DIR
+
+    if list(DATA_DIR.glob("CVE-*.json")):
+        return
+    print("No CVE data found. Generating a synthetic offline dataset...")
+    import importlib.util
+
+    gen = ROOT / "scripts" / "make_demo_data.py"
+    spec = importlib.util.spec_from_file_location("make_demo_data", gen)
+    if spec and spec.loader:
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        mod.main(600)
+
+
 if __name__ == "__main__":
+    import os
+
+    # Only generate in the main process (avoid doing it twice under the reloader).
+    if os.environ.get("WERKZEUG_RUN_MAIN") != "true":
+        _ensure_demo_data()
+        if (FRONTEND_DIST / "index.html").exists():
+            print("Vulnify is ready. Open  http://127.0.0.1:5001")
+        else:
+            print("Backend ready on http://127.0.0.1:5001 (frontend not built)")
     app.run(host="0.0.0.0", port=5001, debug=True)
