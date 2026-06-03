@@ -58,39 +58,78 @@ The six evaluation criteria — data pipeline, normalisation quality, matching a
 
 ## 4. Quick start
 
-### Option A — local (recommended for the demo)
+> Run the commands **one line at a time**. `&&` chaining doesn't work in older Windows PowerShell. On Windows use `python`; on macOS/Linux use `python3`.
 
-```bash
-# 1) Get the data (one‑time). Real feeds:
-chmod +x scripts/download_data.sh && ./scripts/download_data.sh
-#    …or, with no network, a synthetic offline dataset:
-python3 scripts/make_demo_data.py
+### Windows (PowerShell)
+
+```powershell
+# 1) Get the data (one-time). No network? Generate a synthetic offline set:
+python scripts\make_demo_data.py
+#    …or fetch real feeds (needs Git Bash / WSL for the .sh script).
 
 # 2) Backend
 cd backend
-python3 -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+python -m venv .venv
+.venv\Scripts\activate
 pip install -r requirements.txt
-python app.py            # API → http://127.0.0.1:5001
+python app.py                      # API → http://127.0.0.1:5001
+
+# 3) Frontend (new terminal, from the project root)
+cd frontend
+npm install
+npm run dev                        # UI → http://localhost:5173
+```
+
+### macOS / Linux
+
+```bash
+# 1) Data — real feeds, or a synthetic offline set:
+chmod +x scripts/download_data.sh
+./scripts/download_data.sh         # or: python3 scripts/make_demo_data.py
+
+# 2) Backend
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python app.py                      # API → http://127.0.0.1:5001
 
 # 3) Frontend (new terminal)
 cd frontend
 npm install
-npm run dev              # UI → http://localhost:5173
+npm run dev                        # UI → http://localhost:5173
 ```
 
-Or run both at once: `./start.sh`
+Then open **http://localhost:5173**. macOS/Linux can run both servers at once with `./start.sh`.
 
-### Option B — Docker (one command)
+> **Note:** the backend root `http://127.0.0.1:5001/` is the **API**, not the UI — open it and you'll see a status page, which is expected. The dashboard is on **:5173**.
+
+### Single port (no second terminal)
+
+Build the frontend once, then the backend serves the whole app on **one** port:
 
 ```bash
-./scripts/download_data.sh          # or: python3 scripts/make_demo_data.py
+cd frontend
+npm install
+npm run build          # creates frontend/dist
+cd ../backend
+python app.py          # Windows: python app.py
+```
+
+Now open **http://127.0.0.1:5001** — the full UI is served right there (the API is on the same origin, so there's no proxy or CORS to worry about).
+
+### Docker (one command)
+
+```bash
+python3 scripts/make_demo_data.py   # or ./scripts/download_data.sh
 docker compose up --build           # UI → http://localhost:8080
 ```
 
 ### CLI (great for a judge fly‑by)
 
+Activate the venv first — macOS/Linux: `source backend/.venv/bin/activate` · Windows: `backend\.venv\Scripts\activate`. Then:
+
 ```bash
-source backend/.venv/bin/activate
 python run_analysis.py data/sample_asset_list.txt              # ranked table
 python run_analysis.py data/sample_asset_list.txt --csv report.csv --brief brief.md
 python run_analysis.py data/sample_asset_list.txt --hide-fp --top 15
